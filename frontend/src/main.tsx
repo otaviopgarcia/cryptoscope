@@ -29,6 +29,7 @@ import {
   type Coin,
   type Market,
 } from "./data";
+import Dollar, { fallback, usdSource } from "./Dollar";
 import "./style.css";
 
 function Change({ v }: { v: number }) {
@@ -308,11 +309,15 @@ function App() {
     alerts = route === "alertas";
   const pair = core.map((id) => data.coins.find((c) => c.id === id)!);
   const current = pair.find((c) => c.id === active);
-  const names = alerts
-    ? "Alertas"
-    : radar
-      ? "Radar de mercado"
-      : current?.name || "Visão geral";
+  const dollar = route === "dolar",
+    quotes = data.usd?.length ? data.usd : fallback;
+  const names = dollar
+    ? "Dólar americano"
+    : alerts
+      ? "Alertas"
+      : radar
+        ? "Radar de mercado"
+        : current?.name || "Visão geral";
   async function refresh() {
     spin(true);
     try {
@@ -406,8 +411,14 @@ function App() {
             CryptoScope
           </a>
           <nav>
-            <a href="#inicio" className={!radar && !alerts ? "on" : ""}>
+            <a
+              href="#inicio"
+              className={!radar && !alerts && !dollar ? "on" : ""}
+            >
               Painel
+            </a>
+            <a href="#dolar" className={dollar ? "on" : ""}>
+              Dólar
             </a>
             <a href="#radar" className={radar ? "on" : ""}>
               Radar
@@ -435,14 +446,23 @@ function App() {
           </div>
           <div className="status">
             <Clock3 size={15} />
-            <span>
-              {error
-                ? "Último registro"
-                : Date.now() - data.updated > 1800000
-                  ? "Dados defasados"
-                  : "Atualizado"}{" "}
-              {date(data.updated)} BRT
-            </span>
+            {dollar ? (
+              <span>
+                BCB · Venda de{" "}
+                {new Date(quotes.at(-1)![0]).toLocaleDateString("pt-BR", {
+                  timeZone: "America/Sao_Paulo",
+                })}
+              </span>
+            ) : (
+              <span>
+                {error
+                  ? "Último registro"
+                  : Date.now() - data.updated > 1800000
+                    ? "Dados defasados"
+                    : "Atualizado"}{" "}
+                {date(data.updated)} BRT
+              </span>
+            )}
             <button
               disabled={busy}
               onClick={refresh}
@@ -459,7 +479,9 @@ function App() {
             salvos.
           </p>
         )}
-        {alerts ? (
+        {dollar ? (
+          <Dollar quotes={quotes} />
+        ) : alerts ? (
           <Alerts data={data} />
         ) : radar ? (
           <Table coins={data.coins} full />
@@ -554,13 +576,19 @@ function App() {
           </>
         )}
         <footer>
-          <a
-            href="https://www.coingecko.com/en/api"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Powered by CoinGecko <ArrowUpRight size={13} />
-          </a>
+          {dollar ? (
+            <a href={usdSource} target="_blank" rel="noreferrer">
+              Banco Central do Brasil · SGS 1 <ArrowUpRight size={13} />
+            </a>
+          ) : (
+            <a
+              href="https://www.coingecko.com/en/api"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Powered by CoinGecko <ArrowUpRight size={13} />
+            </a>
+          )}
           <span>Cotações de referência em reais</span>
         </footer>
       </main>

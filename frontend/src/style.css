@@ -634,3 +634,50 @@ p {
   color: var(--muted);
   font-size: 13px;
 }
+.fx .split {
+  align-items: flex-start;
+}
+.fx .legend {
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+.converter label,
+.converter output {
+  display: block;
+  margin: 20px 0 8px;
+  color: var(--muted);
+}
+.converter output {
+  color: var(--ink);
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.converter input {
+  padding: 12px;
+  border: 1px solid #414753;
+  border-radius: 4px;
+  background: var(--bg);
+  width: 100%;
+  font-size: 16px;
+}
+.converter small {
+  line-height: 1.6;
+}
+@media (max-width: 850px) {
+  .currency span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  nav {
+    gap: 0;
+    justify-content: space-between;
+    max-width: 370px;
+  }
+  .bar {
+    gap: 0;
+  }
+  .fx .price {
+    font-size: 27px;
+  }
+}

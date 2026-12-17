@@ -27,6 +27,7 @@ export type Notice = {
   change: number;
 };
 export type Market = {
+  usd?: Point[];
   updated: number;
   coins: Coin[];
   events: Notice[];

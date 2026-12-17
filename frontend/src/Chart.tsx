@@ -35,7 +35,9 @@ export function Spark({ line }: { line: Line }) {
 export default function Chart({
   lines,
   days,
+  dailyFx = false,
 }: {
+  dailyFx?: boolean;
   lines: Line[];
   days: number;
 }) {
@@ -49,6 +51,14 @@ export default function Chart({
     ro.observe(el.current!);
     return () => ro.disconnect();
   }, []);
+  const currency = dailyFx
+    ? (value: number) =>
+        "R$ " +
+        value.toLocaleString("pt-BR", {
+          minimumFractionDigits: 4,
+          maximumFractionDigits: 4,
+        })
+    : money;
   const isPct = lines.length > 1,
     left = isPct ? 52 : 75,
     right = w - 12,
@@ -114,7 +124,7 @@ export default function Chart({
         aria-label={lines
           .map(
             (l) =>
-              l.name + " " + (isPct ? percent : money)(l.points.at(-1)![1]),
+              l.name + " " + (isPct ? percent : currency)(l.points.at(-1)![1]),
           )
           .join(", ")}
         width="100%"
@@ -125,7 +135,9 @@ export default function Chart({
           return (
             <g key={i}>
               <text x={left - 12} y={y(v) + 4} textAnchor="end">
-                {v.toLocaleString("pt-BR", { maximumFractionDigits: 3 })}
+                {v.toLocaleString("pt-BR", {
+                  maximumFractionDigits: dailyFx ? 4 : 3,
+                })}
                 {isPct ? "%" : ""}
               </text>
               <line
@@ -201,10 +213,10 @@ export default function Chart({
             ),
           }}
         >
-          {date(nearest(lines[0])[0])}
+          {date(nearest(lines[0])[0], !dailyFx)}
           {lines.map((l) => (
             <div key={l.name} style={{ color: l.color }}>
-              {l.name} <b>{(isPct ? percent : money)(nearest(l)[1])}</b>
+              {l.name} <b>{(isPct ? percent : currency)(nearest(l)[1])}</b>
             </div>
           ))}
         </div>
