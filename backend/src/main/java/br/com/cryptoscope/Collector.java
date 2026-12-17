@@ -41,11 +41,21 @@ public class Collector implements CommandLineRunner {
     static boolean reserve(ObjectNode usage, String key, long time, int minutes) {
         String month = YearMonth.from(Instant.ofEpochMilli(time).atZone(ZoneOffset.UTC)).toString();
         if (!month.equals(usage.path("month").asText())) {
-            usage.removeAll();
+            usage.put("calls",0);
             usage.put("month",month);
         }
         int count = usage.path("calls").asInt();
-        long slot = time / (minutes * 60000L);
+        // Different UTC windows prevent all six historical calls hitting one runner.
+        int offset = switch (key) {
+            case "bitcoin-1" -> 10;
+            case "ethereum-1" -> 20;
+            case "bitcoin-30" -> 30;
+            case "ethereum-30" -> 40;
+            case "bitcoin-365" -> 50;
+            case "ethereum-365" -> 60;
+            default -> 0;
+        };
+        long slot = Math.floorDiv(time - offset * 60000L, minutes * 60000L);
         if (count >= CAP || usage.path(key).asLong(-1) >= slot) return false;
         usage.put(key,slot);
         usage.put("calls",count+1);
@@ -54,6 +64,7 @@ public class Collector implements CommandLineRunner {
 
     JsonNode query(String id, String path, int minutes) throws Exception {
         if (!reserve(usage,id,now,minutes)) return null;
+        if (minutes>10 && System.getenv("GITHUB_ACTIONS")!=null) Thread.sleep(13000);
         save(budget,usage);
         var request = HttpRequest.newBuilder(URI.create(BASE+path)).timeout(Duration.ofSeconds(22))
                 .header("Accept","application/json").header("User-Agent","CryptoScope/1.0");

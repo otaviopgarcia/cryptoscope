@@ -9,11 +9,13 @@ class CollectorTest {
 
     @Test void month() {
         var u=Collector.JSON.createObjectNode();
+        for(String id:Collector.CORE) for(int interval:new int[]{60,360,1440})
+            Collector.reserve(u,id+"-"+(interval==60?1:interval==360?30:365),t-1,interval);
         for(int n=0;n<31*144;n++){
             long now=t+n*600000L;
             Collector.reserve(u,"market",now,10);
             for(String id:Collector.CORE) for(int interval:new int[]{60,360,1440})
-                Collector.reserve(u,id+interval,now,interval);
+                Collector.reserve(u,id+"-"+(interval==60?1:interval==360?30:365),now,interval);
             assertFalse(Collector.reserve(u,"market",now,10));
         }
         assertEquals(6262,u.get("calls").asInt());
