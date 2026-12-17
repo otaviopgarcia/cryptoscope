@@ -1,0 +1,26 @@
+name: Testar Web Push
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['push/**', '.github/workflows/push.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix push --ignore-scripts --no-audit --no-fund && npm test --prefix push
+      - name: Enviar aviso de teste para meu aparelho
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CRYPTOSCOPE_PUSH: ${{ secrets.CRYPTOSCOPE_PUSH }}
+        run: node push/notify.js test

@@ -30,12 +30,15 @@ jobs:
         with:
           ref: market-data
           path: state
+      - name: Separar leitura anterior para os alertas
+        run: cp state/market.json "$RUNNER_TEMP/previous.json"
       - name: Coletar
         id: collect
         env:
           COINGECKO_DEMO_KEY: ${{ secrets.COINGECKO_DEMO_KEY }}
         run: java -jar backend/target/collector-0.1.0.jar
       - name: Preservar contador e último conjunto válido
+        id: persist
         if: always() && steps.collect.outcome != 'skipped'
         working-directory: state
         run: |
@@ -46,3 +49,23 @@ jobs:
             git commit -m 'data: atualiza mercado e consumo'
             git push origin HEAD:market-data
           fi
+      - name: Verificar configuração de notificações
+        id: prefs
+        if: always() && steps.persist.outcome == 'success'
+        env:
+          PUSH: ${{ secrets.CRYPTOSCOPE_PUSH }}
+        run: |
+          if [ -n "$PUSH" ]; then echo 'push=true' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: always() && steps.prefs.outputs.push == 'true'
+        with:
+          node-version: '24'
+      - name: Instalar remetente Web Push
+        id: deps
+        if: always() && steps.prefs.outputs.push == 'true'
+        run: npm ci --prefix push --ignore-scripts --no-audit --no-fund
+      - name: Enviar eventos novos para o aparelho inscrito
+        if: always() && steps.deps.outcome == 'success'
+        env:
+          CRYPTOSCOPE_PUSH: ${{ secrets.CRYPTOSCOPE_PUSH }}
+        run: node push/notify.js "$RUNNER_TEMP/previous.json" state/market.json
