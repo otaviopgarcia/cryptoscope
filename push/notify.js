@@ -42,6 +42,11 @@ export function prepare(config) {
   const { subscription, publicKey, privateKey } = config;
   const target = new URL(subscription.endpoint);
   if (
+    typeof subscription.endpoint !== "string" ||
+    subscription.endpoint.length > 4096 ||
+    target.href !== subscription.endpoint ||
+    target.hash ||
+    target.pathname === "/" ||
     target.protocol !== "https:" ||
     target.port ||
     target.username ||

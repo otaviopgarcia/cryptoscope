@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 const root = "https://github.com/otaviopgarcia/cryptoscope";
 const supported =
+  window.self === window.top &&
   typeof navigator !== "undefined" &&
   "serviceWorker" in navigator &&
   "PushManager" in window &&
@@ -52,6 +53,16 @@ export default function PushSettings() {
           ),
         );
   }, []);
+  useEffect(() => {
+    if (!code) return;
+    const clear = () => setCode("");
+    const timer = window.setTimeout(clear, 300000);
+    window.addEventListener("pagehide", clear);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pagehide", clear);
+    };
+  }, [code]);
   async function pair() {
     setBusy(true);
     tell("");
@@ -124,7 +135,9 @@ export default function PushSettings() {
         Receba avisos com o painel fechado. O pareamento é exclusivo para o
         responsável pelo repositório e conecta um aparelho por vez.
       </p>
-      {install ? (
+      {window.self !== window.top ? (
+        <p>Abra o CryptoScope diretamente para parear um aparelho.</p>
+      ) : install ? (
         <p>
           No Safari, toque em Compartilhar e escolha Adicionar à Tela de Início.
           Abra o CryptoScope pelo ícone e volte a Alertas.
@@ -175,17 +188,18 @@ export default function PushSettings() {
               {code ? (
                 <>
                   <p>
-                    Inscrição criada. Salve a credencial antes de sair desta
-                    tela. Ela inclui uma chave privada. Não envie por mensagem
-                    nem coloque no código.
+                    A credencial inclui uma chave privada. Copie uma única vez
+                    em até cinco minutos, antes de sair desta tela. Não envie
+                    por mensagem nem coloque no código.
                   </p>
                   <button
                     className="action primary"
                     onClick={async () => {
                       try {
                         await navigator.clipboard.writeText(code);
+                        setCode("");
                         tell(
-                          "Credencial copiada. Cole somente no campo Secret do GitHub.",
+                          "Credencial copiada. Cole somente no campo Secret do GitHub e limpe a área de transferência.",
                         );
                       } catch {
                         tell(

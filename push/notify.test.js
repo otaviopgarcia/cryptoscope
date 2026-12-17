@@ -52,3 +52,24 @@ test("assina e cifra com chaves WebCrypto, sem enviar", async () => {
   assert.equal(request.headers["Content-Encoding"], "aes128gcm");
   assert.ok(!request.body.includes("mensagem de teste"));
 });
+
+test("restringe o destino antes de preparar o envio", () => {
+  const check = (endpoint) => prepare({ subscription: { endpoint } });
+  for (const endpoint of [
+    "http://fcm.googleapis.com/fcm/send/test",
+    "https://fcm.googleapis.com.other.invalid/test",
+    "https://user@fcm.googleapis.com/test",
+    "https://fcm.googleapis.com:9000/test",
+    "https://fcm.googleapis.com/test#fragment",
+    "https://fcm.googleapis.com/",
+    "https://fcm.googleapis.com/one/../test",
+  ])
+    assert.throws(() => check(endpoint));
+  for (const host of [
+    "web.push.apple.com",
+    "updates.push.services.mozilla.com",
+    "wns2.notify.windows.com",
+  ]) {
+    assert.equal(check("https://" + host + "/test").timeout, 15000);
+  }
+});

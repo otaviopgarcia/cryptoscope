@@ -33,8 +33,6 @@ export type Market = {
   events: Notice[];
 } & Record<`${string}-${number}`, Point[]>;
 export const initial = snapshot as unknown as Market;
-export const url =
-  "https://raw.githubusercontent.com/otaviopgarcia/cryptoscope/market-data/market.json";
 const numeric = (x: number, digits = 2) =>
   x.toLocaleString("pt-BR", {
     minimumFractionDigits: digits,

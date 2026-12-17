@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowLeft,
@@ -25,10 +25,10 @@ import {
   colors,
   core,
   initial,
-  url,
   type Coin,
   type Market,
 } from "./data";
+import { parseMarket, requestMarket } from "./market";
 import Dollar, { fallback, usdSource } from "./Dollar";
 import PushSettings from "./PushSettings";
 import { TrendLabel, TrendView } from "./TrendView";
@@ -72,7 +72,9 @@ const write = (key: string, val: string) => {
 };
 function cached(): Market {
   try {
-    const d = JSON.parse(read("market") || "null");
+    const d = parseMarket(
+      read("cryptoscope:market") || read("market") || "null",
+    );
     return d?.updated >= initial.updated ? d : initial;
   } catch {
     return initial;
@@ -336,18 +338,17 @@ function App() {
       : radar
         ? "Radar de mercado"
         : current?.name || "Visão geral";
+  const pending = useRef(false);
+  const latest = useRef(data);
   async function refresh() {
+    if (pending.current) return;
+    pending.current = true;
     spin(true);
     try {
-      const r = await fetch(url, {
-        cache: "no-store",
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!r.ok) throw Error();
-      const d: Market = await r.json();
-      if (!d.updated || !core.every((id) => d.coins.some((c) => c.id === id)))
-        throw Error();
-      const previous = cached();
+      const d = await requestMarket();
+      const saved = cached();
+      const previous =
+        saved.updated > latest.current.updated ? saved : latest.current;
       if (previous.updated <= d.updated) {
         if (
           read("notify") === "yes" &&
@@ -372,13 +373,15 @@ function App() {
             }
           }
         }
-        put(d);
-        write("market", JSON.stringify(d));
-      } else put(previous);
+        latest.current = d;
+        write("cryptoscope:market", JSON.stringify(d));
+      } else latest.current = previous;
+      put(latest.current);
       warn(false);
     } catch {
       warn(true);
     } finally {
+      pending.current = false;
       spin(false);
     }
   }
