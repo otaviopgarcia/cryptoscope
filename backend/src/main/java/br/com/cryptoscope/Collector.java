@@ -131,6 +131,10 @@ public class Collector implements CommandLineRunner {
                 failed=true;
             }
         }
+        if(source==null) {
+            try { Dollar.update(http,data,now); }
+            catch(Exception ex) { System.err.println("BCB: "+ex.getMessage()); failed=true; }
+        }
         if(data.has("coins")) save(snapshot,data);
         if(failed) throw new IllegalStateException("Coleta incompleta. Dados anteriores preservados.");
     }
