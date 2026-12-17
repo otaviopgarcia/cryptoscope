@@ -1,3 +1,5 @@
+import { dollarChange } from "./trend";
+import { TrendView } from "./TrendView";
 import { useState } from "react";
 import Chart from "./Chart";
 import { percent, date, money, type Point } from "./data";
@@ -43,6 +45,13 @@ export default function Dollar({ quotes }: { quotes: Point[] }) {
   );
   return (
     <>
+      <TrendView
+        fx
+        asOf={last}
+        week={dollarChange(quotes, 7)}
+        month={dollarChange(quotes, 30)}
+        history={quotes}
+      />
       <div className="layout">
         <section className="panel performance fx">
           <div className="split">

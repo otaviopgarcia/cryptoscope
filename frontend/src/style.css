@@ -737,3 +737,77 @@ p {
 .pairing code {
   overflow-wrap: anywhere;
 }
+.direction {
+  font-weight: 550;
+}
+.direction.mixed,
+.direction.missing {
+  color: #c3cad5;
+}
+.quickTrend {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.outlook {
+  margin-bottom: 18px;
+}
+.outlookRow {
+  display: grid;
+  grid-template-columns: 1fr 0.7fr 0.7fr 1.9fr;
+  gap: 18px;
+}
+.outlookRow strong,
+.outlookRow h2 {
+  display: block;
+  margin: 6px 0 0;
+  font-size: 17px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.outlook p {
+  font-size: 13px;
+  margin: 16px 0 0;
+}
+.outlook details {
+  margin: 12px 0 0;
+}
+.outlook summary {
+  color: var(--accent);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .outlookRow {
+    grid-template-columns: 1.35fr 1fr 1fr;
+    gap: 14px 6px;
+  }
+  .outcome {
+    grid-column: 1/-1;
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  .outlookRow strong,
+  .outlookRow h2 {
+    font-size: 15px;
+  }
+  .quickTrend {
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .outlook {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 390px) {
+  .quickTrend {
+    display: grid;
+    gap: 3px;
+  }
+  .outlookRow small {
+    font-size: 11px;
+  }
+}

@@ -31,6 +31,7 @@ import {
 } from "./data";
 import Dollar, { fallback, usdSource } from "./Dollar";
 import PushSettings from "./PushSettings";
+import { TrendLabel, TrendView } from "./TrendView";
 import "./style.css";
 
 function Change({ v }: { v: number }) {
@@ -172,6 +173,7 @@ function Table({ coins, full = false }: { coins: Coin[]; full?: boolean }) {
           <thead>
             <tr>
               <th>Ativo</th>
+              <th>Tendência</th>
               {sortKeys.map((k, i) =>
                 !full && k === "score" ? null : (
                   <th key={k}>
@@ -210,6 +212,9 @@ function Table({ coins, full = false }: { coins: Coin[]; full?: boolean }) {
                     <Token c={c} />
                   )}
                 </td>
+                <td>
+                  <TrendLabel week={c["7d"]} month={c["30d"]} />
+                </td>
                 <td>{money(c.current_price)}</td>
                 {(["1h", "24h", "7d", "30d"] as const).map((k) => (
                   <td key={k}>
@@ -226,7 +231,12 @@ function Table({ coins, full = false }: { coins: Coin[]; full?: boolean }) {
       {!arr.length && <p>Nenhuma moeda encontrada.</p>}
       {full && (
         <details>
-          <summary>Como funciona o score?</summary>
+          <summary>Como interpretar tendência e score?</summary>
+          <p>
+            Alta exige ganho de pelo menos 1% em 7 e 30 dias. Baixa exige perda
+            de pelo menos 1% nos dois períodos. Nos demais casos, a direção é
+            indefinida. A classificação descreve a última leitura disponível.
+          </p>
           <p>
             A nota de 0 a 100 combina volume relativo (25), desempenho frente ao
             Bitcoin (25), tendência (20), porte e volume (15) e amplitude diária
@@ -510,6 +520,9 @@ function App() {
                     <span className="move">
                       <Change v={c["24h"]} /> <small>24h</small>
                     </span>
+                    <span className="quickTrend">
+                      Tendência <TrendLabel week={c["7d"]} month={c["30d"]} />
+                    </span>
                   </div>
                   <Spark
                     line={{
@@ -522,6 +535,14 @@ function App() {
                 </a>
               ))}
             </div>
+            {current && (
+              <TrendView
+                week={current["7d"]}
+                month={current["30d"]}
+                asOf={Date.parse(current.last_updated)}
+                history={data[`${current.id}-365`] || []}
+              />
+            )}
             <div className="layout">
               <section className="panel performance">
                 <div className="split">

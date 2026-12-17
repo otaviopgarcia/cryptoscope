@@ -4,6 +4,14 @@
 
 O CryptoScope compara Bitcoin e Ethereum em reais. A tela inicial mostra a variação acumulada a partir de uma base de 0%. Selecione uma moeda para ver o preço em reais e os indicadores individuais. A seleção de período acompanha a navegação. Use o ponteiro ou as setas do teclado para percorrer o gráfico.
 
+## Tendência recente
+
+Os cartões e o radar usam as variações de 7 e 30 dias da última coleta. A classificação é **Alta** quando as duas atingem pelo menos +1% e **Baixa** quando ambas ficam em −1% ou menos. Para o dólar, os limites são +0,25% e −0,25%. Nos demais casos, aparece **Indefinida** ou **Sem dados** quando falta uma variação. Os limites são critérios descritivos escolhidos para o painel, sem calibração preditiva.
+
+Ao abrir Bitcoin, Ethereum ou dólar, o painel compara a leitura com semanas que começaram na mesma categoria. A partir da última observação diária completa, percorre até 48 semanas sem sobreposição, usando até um ano de dados. As duas pontas da semana precisam ter preço. Para as referências de 7 e 30 dias do dólar, aceita-se uma cotação até quatro dias antes da data de referência. A seção **Como interpretar** também mostra os resultados de todas as semanas válidas.
+
+O filtro do gráfico não altera os períodos da tendência. A contagem não desconta custos e não estima a probabilidade de lucro. Menos de dez ocorrências recebem um aviso de amostra pequena. Todo o cálculo usa os dados existentes no navegador.
+
 ## Como os dados chegam à tela
 
 1. O GitHub Actions executa o coletor Java 21 e Spring Boot a cada dez minutos, sujeito aos atrasos do agendador.
