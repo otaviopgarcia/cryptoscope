@@ -30,6 +30,7 @@ import {
   type Market,
 } from "./data";
 import Dollar, { fallback, usdSource } from "./Dollar";
+import PushSettings from "./PushSettings";
 import "./style.css";
 
 function Change({ v }: { v: number }) {
@@ -244,6 +245,11 @@ function Alerts({ data }: { data: Market }) {
       Notification.permission === "granted",
   );
   const [message, report] = useState("");
+  useEffect(() => {
+    const reset = () => set(false);
+    window.addEventListener("pushpaired", reset);
+    return () => window.removeEventListener("pushpaired", reset);
+  }, []);
   async function enable() {
     if (enabled) {
       write("notify", "no");
@@ -269,33 +275,35 @@ function Alerts({ data }: { data: Market }) {
     }
   }
   return (
-    <section className="panel alert">
-      <h2>Alertas de mercado</h2>
-      <p>
-        Uma moeda precisa atingir 80 pontos em duas leituras consecutivas. O
-        intervalo entre alertas do mesmo ativo é de seis horas.
-      </p>
-      <button className="action" onClick={enable}>
-        {enabled ? "Desativar" : "Ativar"} notificações
-      </button>
-      <p>
-        {message ||
-          "As notificações do navegador funcionam com esta página aberta."}
-      </p>
-      <h2>Histórico</h2>
-      {!data.events.length ? (
-        <p>Ainda não há sinais confirmados.</p>
-      ) : (
-        data.events.map((e) => (
-          <div className="quote" key={e.time + e.symbol}>
-            <b>{e.symbol.toUpperCase()}</b>
-            <span>{e.score}/100</span>
-            <Change v={e.change} />
-            <small>{date(e.time)}</small>
-          </div>
-        ))
-      )}
-    </section>
+    <>
+      <PushSettings />
+      <section className="panel alert">
+        <h2>Alertas de mercado</h2>
+        <p>
+          Uma moeda precisa atingir 80 pontos em duas leituras consecutivas. O
+          intervalo entre alertas do mesmo ativo é de seis horas.
+        </p>
+        <button className="action" onClick={enable}>
+          {enabled ? "Desativar" : "Ativar"} avisos com a aba aberta
+        </button>
+        <p>
+          {message || "Opção local para computador. Não requer pareamento."}
+        </p>
+        <h2>Histórico</h2>
+        {!data.events.length ? (
+          <p>Ainda não há sinais confirmados.</p>
+        ) : (
+          data.events.map((e) => (
+            <div className="quote" key={e.time + e.symbol}>
+              <b>{e.symbol.toUpperCase()}</b>
+              <span>{e.score}/100</span>
+              <Change v={e.change} />
+              <small>{date(e.time)}</small>
+            </div>
+          ))
+        )}
+      </section>
+    </>
   );
 }
 function App() {
