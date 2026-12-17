@@ -18,11 +18,12 @@ final class Dollar {
             .withResolverStyle(java.time.format.ResolverStyle.STRICT);
 
     static ArrayNode parse(JsonNode rows, LocalDate today) {
+        if (!rows.isArray() || rows.size()>411) throw new IllegalArgumentException("Série inválida");
         var daily = new TreeMap<LocalDate,BigDecimal>();
         for (var row : rows) {
             var day = LocalDate.parse(row.path("data").asText(), BR);
             var rate = new BigDecimal(row.path("valor").asText());
-            if (rate.signum()<=0 || day.isAfter(today)) throw new IllegalArgumentException("Dólar inválido");
+            if (rate.signum()<=0 || rate.scale()<0 || rate.scale()>10 || rate.precision()>16 || day.isAfter(today)) throw new IllegalArgumentException("Dólar inválido");
             daily.put(day,rate);
         }
         if (daily.size()<2) throw new IllegalArgumentException("Série de câmbio incompleta");
@@ -44,11 +45,8 @@ final class Dollar {
         if (now-data.path("usdAttempt").asLong()<7200000) return;
         data.put("usdAttempt",now);
         String path = SOURCE+"&dataInicial="+BR.format(day.minusDays(410))+"&dataFinal="+BR.format(day);
-        var req = HttpRequest.newBuilder(URI.create(path)).timeout(Duration.ofSeconds(25))
-                .header("Accept","application/json").header("User-Agent","CryptoScope/1.0").build();
-        var response = http.send(req,HttpResponse.BodyHandlers.ofString());
-        if(response.statusCode()!=200) throw new IllegalStateException("BCB HTTP "+response.statusCode());
-        var series = parse(Collector.JSON.readTree(response.body()),day);
+        var req = Api.request(URI.create(path),25).build();
+        var series = parse(Api.fetch(http,req),day);
         if(series.size()<220 || series.get(0).get(0).asLong()>now-365L*86400000
                 || (old.size()>0 && series.get(series.size()-1).get(0).asLong()<old.get(old.size()-1).get(0).asLong()))
             throw new IllegalStateException("Histórico parcial do BCB");
