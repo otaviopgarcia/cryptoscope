@@ -33,7 +33,15 @@ Os filtros de 7 e 90 dias recortam os históricos de 30 e 365 dias. Para 24h, 7d
 
 O coletor reserva a chamada antes de acessar a API, inclusive em tentativas que falham. O teto local é de 8.000 tentativas por mês UTC. A estimativa pode variar com a carga inicial e atrasos. O controle vale para uma instalação com estado persistente. Outros consumidores da mesma chave não entram nesse contador.
 
-A coleta usa o acesso público quando não há chave. Para usar o plano Demo, cadastre `COINGECKO_DEMO_KEY` em **Settings → Secrets and variables → Actions → New repository secret**. Nunca inclua a chave no frontend. Em caso de HTTP 429, a última série válida é preservada e a nova tentativa ocorre na próxima janela daquela série. Confira a execução em Actions. O GitHub pode suspender agendamentos após 60 dias sem atividade no repositório público.
+A coleta usa o acesso público quando não há chave. Para usar o plano Demo, cadastre `COINGECKO_DEMO_KEY` em **Settings → Secrets and variables → Actions → New repository secret**. Nunca inclua a chave no frontend. As consultas de histórico aguardam 13 segundos cada. Em caso de HTTP 429, o coletor preserva a última série válida e pausa as chamadas à CoinGecko por dez minutos a 24 horas, conforme o cabeçalho `Retry-After`. O instante de liberação fica em `retryAt` no contador público. As chamadas puladas não consomem o orçamento. A série que recebeu o erro volta a ser consultada na próxima janela elegível. O BCB tem agendamento independente. Confira a execução em Actions. O GitHub pode suspender agendamentos após 60 dias sem atividade no repositório público.
+
+## Segurança e requisições
+
+- O navegador consulta o JSON público pelo GitHub Raw, sem credenciais, sem referenciador e sem seguir redirecionamentos. Há uma leitura em andamento por aba, com limite de 12 segundos e 512 KiB. Leituras inválidas preservam o último conjunto válido. Os ícones são carregados de `coin-images.coingecko.com`. A busca e o conversor funcionam no navegador.
+- O build calcula o hash SHA-256 do script incorporado para a política de segurança de conteúdo (CSP). Alterações posteriores no script exigem nova compilação. A política de produção permite consultas de dados apenas à URL definida em [market.ts](frontend/src/market.ts).
+- O coletor aceita até 1 MiB por resposta e não segue redirecionamentos. A chave opcional vai apenas no cabeçalho de requisições à CoinGecko. Falhas de consulta registram a fonte e, quando disponível, o status HTTP. Os arquivos `market.json` e `usage.json` são públicos. Não inclua dados privados nesses arquivos.
+- O envio Web Push usa a inscrição configurada em Actions e aceita destinos HTTPS dos provedores Google, Apple, Mozilla e Microsoft. O site não envia a chave privada ao repositório. A credencial codificada em Base64URL continua sendo secreta. O botão de cópia desaparece após uma cópia bem-sucedida, após cinco minutos ou ao sair da tela. Limpe a área de transferência depois de salvar no GitHub.
+- Se houver exposição de uma chave, revogue-a no provedor e substitua o secret correspondente. Para Web Push, remova a inscrição antiga e faça um novo pareamento. Os testes do remetente não entregam notificações.
 
 ## Radar e alertas
 
@@ -76,11 +84,12 @@ Com Node.js 24 e npm, execute a interface a partir da raiz do projeto.
 
 ```sh
 cd frontend
-npm ci
+npm ci --ignore-scripts
+node --test tests/*.test.mjs
 npm run dev
 ```
 
-O comando `npm run build` valida o TypeScript e gera `dist/index.html`. O frontend usa por padrão o cache público de produção. Para uma fonte independente, configure a URL em `frontend/src/data.ts`.
+O comando `npm run build` valida o TypeScript e gera `dist/index.html`. O frontend usa por padrão o cache público de produção. Para uma fonte independente, configure a URL em `frontend/src/market.ts`.
 
 Com Java 21 e Maven 3.9, execute os testes e uma coleta avulsa a partir da raiz.
 

@@ -9,3 +9,12 @@ target/
 *.iml
 .DS_Store
 state/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.secrets.json
+push/subscription.json
+push/vapid.json
