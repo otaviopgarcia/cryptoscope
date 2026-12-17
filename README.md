@@ -1,6 +1,6 @@
 # CryptoScope
 
-[Painel publicado](https://otaviopgarcia.github.io/cryptoscope/) · [Radar](https://otaviopgarcia.github.io/cryptoscope/#radar) · [Execuções da coleta](https://github.com/otaviopgarcia/cryptoscope/actions/workflows/market.yml)
+[Painel publicado](https://otaviopgarcia.github.io/cryptoscope/) · [Dólar](https://otaviopgarcia.github.io/cryptoscope/#dolar) · [Alertas](https://otaviopgarcia.github.io/cryptoscope/#alertas) · [Radar](https://otaviopgarcia.github.io/cryptoscope/#radar) · [Execuções da coleta](https://github.com/otaviopgarcia/cryptoscope/actions/workflows/market.yml)
 
 O CryptoScope compara Bitcoin e Ethereum em reais. A tela inicial mostra a variação acumulada a partir de uma base de 0%. Selecione uma moeda para ver o preço em reais e os indicadores individuais. A seleção de período acompanha a navegação. Use o ponteiro ou as setas do teclado para percorrer o gráfico.
 
@@ -39,9 +39,28 @@ O radar ordena os ativos por variação em 24 horas. É possível pesquisar por 
 | Capitalização e volume negociado | 15 |
 | Menor amplitude entre mínima e máxima do dia | 15 |
 
-A implementação está em [Radar.java](backend/src/main/java/br/com/cryptoscope/Radar.java). Duas leituras consecutivas com nota de pelo menos 80 e separadas por até 30 minutos geram um evento. O mesmo ativo tem intervalo mínimo de seis horas entre alertas. O histórico público mantém os últimos 50 eventos. As notificações locais dependem de autorização, de uma página aberta e do suporte do navegador. Não há serviço de push em segundo plano.
+A implementação está em [Radar.java](backend/src/main/java/br/com/cryptoscope/Radar.java). Duas leituras consecutivas com nota de pelo menos 80 e separadas por até 30 minutos geram um evento. O mesmo ativo tem intervalo mínimo de seis horas entre alertas. O histórico público mantém os últimos 50 eventos. As notificações locais dependem de autorização, de uma página aberta e do suporte do navegador. O Web Push opcional funciona em segundo plano após o pareamento descrito a seguir.
 
 A pontuação não foi validada por backtesting. As cotações agregadas podem divergir dos preços de execução do Nubank e de outras corretoras. O painel não acessa contas nem envia ordens.
+
+## Dólar americano
+
+A aba Dólar usa a [série diária de venda SGS 1 do Banco Central do Brasil](https://dadosabertos.bcb.gov.br/dataset/1-taxa-de-cambio---livre---dolar-americano-venda---diario). A coleta busca 410 dias corridos na primeira execução. Nos dias úteis, a partir das 13h de Brasília, consulta o BCB no máximo a cada duas horas até obter a referência do dia. Feriados podem manter o valor da última publicação. Essas chamadas não usam a franquia da CoinGecko.
+
+A tela indica a data de referência, preserva quatro casas decimais e oferece um conversor sem impostos, spread ou tarifas. As variações tomam por base a última observação publicada até o início de cada janela. As datas são ancoradas ao meio-dia de Brasília apenas para exibição no eixo.
+
+## Parear um celular com o GitHub Actions
+
+Esta instalação atende a um aparelho do administrador do repositório. Os demais visitantes podem consultar o histórico. O site é instalável sem loja de aplicativos.
+
+1. No Android, abra o site pelo Chrome. No iPhone com iOS 16.4 ou posterior, abra o site no Safari, use **Compartilhar → Adicionar à Tela de Início** e inicie pelo novo ícone.
+2. Em [Alertas](https://otaviopgarcia.github.io/cryptoscope/#alertas), marque os avisos desejados. Escolha **Parear este aparelho**, permita notificações e toque em **Copiar credencial privada**.
+3. Abra [Secrets do repositório](https://github.com/otaviopgarcia/cryptoscope/settings/secrets/actions). Crie um **New repository secret** chamado `CRYPTOSCOPE_PUSH` ou atualize o existente. Cole o conteúdo no campo **Secret** e salve. A credencial contém a inscrição e uma chave privada VAPID criada no aparelho. Nunca compartilhe em mensagens, variáveis públicas, issues, commits ou logs. Substitua o conteúdo da área de transferência após salvar.
+4. Abra [Testar Web Push](https://github.com/otaviopgarcia/cryptoscope/actions/workflows/push.yml), selecione **Run workflow** na branch main e confirme. O envio manual testa o aparelho sem consumir cotações. Os testes automáticos usam chaves temporárias e não enviam mensagens.
+
+Para mudar o aparelho ou os eventos, remova a inscrição no celular, refaça o pareamento e substitua o secret. Se perder a credencial antes de salvar, use o mesmo procedimento. Para interromper os envios, remova o secret e cancele a inscrição. 
+
+A rotina compara a leitura anterior com a nova após salvar os dados. Envia uma notificação a cada nova data do dólar e agrupa eventos recentes do radar. A entrega depende do agendamento, das permissões do sistema e do provedor do navegador. Não há repetição automática de envios que falharem. A abertura do aviso direciona à página correspondente.
 
 ## Desenvolvimento local
 
