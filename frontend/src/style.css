@@ -629,3 +629,8 @@ p {
     padding: 7px 9px;
   }
 }
+.table .warmup {
+  margin: 0 24px 18px;
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -160,6 +160,11 @@ function Table({ coins, full = false }: { coins: Coin[]; full?: boolean }) {
           </label>
         )}
       </div>
+      {full && !coins.some((c) => c.score != null) && (
+        <p className="warmup">
+          O score estará disponível após 24 horas de coleta de volume.
+        </p>
+      )}
       <div className="scroll">
         <table>
           <thead>

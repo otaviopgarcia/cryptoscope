@@ -48,7 +48,11 @@ export const money = (x: number) =>
       )
     : "—";
 export const percent = (n: number) =>
-  Number.isFinite(n) ? (n > 0 ? "+" : "") + numeric(n) + "%" : "—";
+  Number.isFinite(n)
+    ? (n > 0 ? "+" : "") +
+      numeric(n, Math.abs(n) > 0 && Math.abs(n) < 0.005 ? 4 : 2) +
+      "%"
+    : "—";
 export const volume = (n: number) =>
   Number.isFinite(n)
     ? "R$ " +
@@ -75,6 +79,22 @@ export function series(data: Market, c: Coin, days: number): Point[] {
   const points = (data[`${c.id}-${key}`] || []).filter(
     ([t]) => t >= start && t < end,
   );
+  // A malha horária ou diária raramente começa no segundo exato da janela.
+  // Reconstituir a base a partir da variação da mesma leitura do mercado.
+  const change =
+    days === 1
+      ? c["24h"]
+      : days === 7
+        ? c["7d"]
+        : days === 30
+          ? c["30d"]
+          : days === 365
+            ? c["1y"]
+            : NaN;
+  if (points.length && Number.isFinite(change) && change > -100) {
+    if (points[0][0] === start) points.shift();
+    points.unshift([start, c.current_price / (1 + change / 100)]);
+  }
   return [...points, [end, c.current_price]];
 }
 export function toChange(points: Point[]): Point[] {
