@@ -1,0 +1,48 @@
+name: Atualizar mercado
+on:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/market.yml']
+concurrency:
+  group: collector
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'otaviopgarcia/cryptoscope'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp -f backend/pom.xml package
+      - uses: actions/checkout@v4
+        with:
+          ref: market-data
+          path: state
+      - name: Coletar
+        id: collect
+        env:
+          COINGECKO_DEMO_KEY: ${{ secrets.COINGECKO_DEMO_KEY }}
+        run: java -jar backend/target/collector-0.1.0.jar
+      - name: Preservar contador e último conjunto válido
+        if: always() && steps.collect.outcome != 'skipped'
+        working-directory: state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add usage.json market.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'data: atualiza mercado e consumo'
+            git push origin HEAD:market-data
+          fi
